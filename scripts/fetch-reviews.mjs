@@ -9,11 +9,13 @@
  *   public/reviews.json   — fetched at runtime by useReviews() (Reviews section)
  *   src/data/reviews.js   — bundled snapshot; the offline fallback, and what
  *                           the hero RatingBadge imports statically
- *   index.html            — aggregateRating in the HairSalon JSON-LD (what
- *                           Google reads for the star rich-result)
+ *
+ * The JSON-LD aggregateRating/reviews and llms.txt are generated from
+ * src/data/reviews.js at build time (scripts/structured-data.mjs), so they
+ * follow automatically.
  *
  * Usage:
- *   node scripts/fetch-reviews.mjs            → updates all three
+ *   node scripts/fetch-reviews.mjs            → updates both
  *   node scripts/fetch-reviews.mjs --debug    → saves debug screenshots
  *
  * No API key required — uses Playwright to visit the public listing page.
@@ -22,7 +24,7 @@
  */
 
 import { chromium } from 'playwright'
-import { readFileSync, writeFileSync } from 'fs'
+import { writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { resolve } from 'path'
 
@@ -31,7 +33,6 @@ const PROFILE_URL = MAPS_URL
 
 const REVIEWS_JSON_PATH = new URL('../public/reviews.json', import.meta.url)
 const REVIEWS_JS_PATH = new URL('../src/data/reviews.js', import.meta.url)
-const INDEX_HTML_PATH = new URL('../index.html', import.meta.url)
 
 // --override used to be what wrote src/data/reviews.js; that is now
 // unconditional, so the flag is accepted and ignored.
@@ -386,46 +387,6 @@ async function scrapeReviews() {
   }
 }
 
-/**
- * Rewrites ratingValue/reviewCount inside the aggregateRating object of the
- * HairSalon JSON-LD. Scoped to that one object so the sibling `review[]`
- * entries — which are hand-curated, not scraped — are left untouched. A
- * missing block warns instead of throwing: a stale rich-result is not worth
- * failing the weekly deploy over.
- */
-function updateSchemaRating(data) {
-  const file = fileURLToPath(INDEX_HTML_PATH)
-  const html = readFileSync(file, 'utf8')
-  const blockRe = /("aggregateRating"\s*:\s*\{)([^}]*)(\})/
-
-  if (!blockRe.test(html)) {
-    console.warn('! index.html: no aggregateRating block found — JSON-LD left unchanged')
-    return
-  }
-
-  // A scrape that found review cards but failed to read the header can come
-  // back with rating/totalCount unset — writing those would publish a "0
-  // reviews" rich-result, so each field is only touched when it has a value.
-  const rating = Number(data.rating)
-  const count = Number(data.totalCount)
-
-  let changed = false
-  const updated = html.replace(blockRe, (whole, open, body, close) => {
-    let next = body
-    if (rating > 0) next = next.replace(/("ratingValue"\s*:\s*)"[^"]*"/, `$1"${rating.toFixed(1)}"`)
-    if (count > 0) next = next.replace(/("reviewCount"\s*:\s*)"[^"]*"/, `$1"${count}"`)
-    changed = next !== body
-    return open + next + close
-  })
-
-  if (!changed) {
-    log('· index.html JSON-LD already current')
-    return
-  }
-  writeFileSync(file, updated, 'utf8')
-  log(`✓ Updated index.html JSON-LD — ratingValue: ${rating.toFixed(1)}, reviewCount: ${count}`)
-}
-
 const nameKey = name => String(name || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase()
 
 /**
@@ -506,7 +467,6 @@ export const googleReviews = ${JSON.stringify(data, null, 2)}
     writeFileSync(fileURLToPath(REVIEWS_JS_PATH), output, 'utf8')
     log(`✓ Updated src/data/reviews.js — ${summary}`)
 
-    updateSchemaRating(data)
   } catch (err) {
     console.error('Failed to scrape reviews:', err.message)
     console.error('Keeping existing files unchanged.')

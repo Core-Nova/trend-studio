@@ -141,8 +141,8 @@ export const translations = {
     email: { en: 'Email', bg: 'Имейл' },
     hours: { en: 'Working Hours', bg: 'Работно време' },
     hoursText: {
-      en: 'Mon, Wed, Fri: 09:00 - 19:30\nTue, Thu: Day off\nSat, Sun: 09:00 - 19:00',
-      bg: 'Пон, Сряда, Пет: 09:00 - 19:30\nВт, Чет: Почивен ден\nСъб, Нед: 09:00 - 19:00'
+      en: 'Mon, Wed, Fri: 09:00 - 19:30\nSat, Sun: 09:00 - 19:00\nTue, Thu: 10:00 - 19:00, by appointment only (book on our website or call)',
+      bg: 'Пон, Сряда, Пет: 09:00 - 19:30\nСъб, Нед: 09:00 - 19:00\nВт, Чет: 10:00 - 19:00, само със запазен час (през сайта или по телефона)'
     },
     bookBtn: { en: 'Book via Studio24', bg: 'Резервирай в Studio24' },
     bookOnlineBtn: { en: 'Book Online', bg: 'Запазете час онлайн' },
@@ -246,6 +246,13 @@ export const translations = {
   },
 
   seo: {
+    // A plain factual summary — the static home body, the HairSalon JSON-LD
+    // description and llms.txt all read it. AI answers lift sentences like
+    // these verbatim, so keep it to facts: who, where, what, which brands.
+    summary: {
+      en: 'TREND Hair Boutique Studio ("TREND by Tedi") is a boutique hair salon in central Sofia, Bulgaria, at 8 Tsar Kaloyan St., 2 minutes from Serdika metro. It offers women\'s haircuts, blow dries, formal and bridal styling, premium coloring and balayage with KYDRA by Phyto, and hair treatments with REDKEN, ALTERNA Caviar and K18, with prices in euros listed on the website.',
+      bg: 'TREND Бутиково фризьорско студио („TREND by Tedi“) е бутиков фризьорски салон в центъра на София, на ул. Цар Калоян 8, на 2 минути от метростанция Сердика. Предлага дамско подстригване, сешоар, официални и сватбени прически, премиум боядисване и балеаж с KYDRA by Phyto и терапии за коса с REDKEN, ALTERNA Caviar и K18, с цени в евро, публикувани на сайта.'
+    },
     title: {
       en: 'TREND Hair Boutique Studio Sofia | Best Hairdresser & Hair Salon Near You',
       bg: 'TREND Бутиково фризьорско студио София | Най-добър фризьор и салон близо до вас'
@@ -310,88 +317,83 @@ export const translations = {
     backBtn: { en: 'Back to Home', bg: 'Към начало' }
   },
 
+  // Rendered on /about (FAQ component) and, from the same items, as that
+  // page's FAQPage JSON-LD and in llms.txt (scripts/structured-data.mjs).
+  // Answers name the salon and the city on purpose: AI answers quote one
+  // answer out of context. Every "N EUR" here must be a price in
+  // services.json — src/__tests__/structuredData.test.js checks it.
   faq: {
     sectionTag: { en: 'FAQ', bg: 'Често задавани' },
     title: { en: 'Good to know', bg: 'Полезно да знаете' },
     items: [
       {
-        q: {
-          en: 'Where are you?',
-          bg: 'Къде се намирате?'
-        },
+        q: { en: 'Where is TREND Hair Boutique Studio?', bg: 'Къде се намира TREND Бутиково фризьорско студио?' },
         a: {
-          en: '8 Tsar Kaloyan St., Mezzanine — central Sofia, 2 min from Serdika metro.',
-          bg: 'ул. Цар Калоян 8, мецанин — център София, на 2 мин. от метростанция Сердика.'
+          en: 'In central Sofia: 8 Tsar Kaloyan St., Mezzanine (the former Central Korecom building), 2 minutes on foot from Serdika metro station.',
+          bg: 'В центъра на София: ул. Цар Калоян 8, мецанин (сградата на бившия централен Кореком), на 2 минути пеша от метростанция Сердика.'
         }
       },
       {
-        q: {
-          en: 'What services do you offer?',
-          bg: 'Какви услуги предлагате?'
-        },
+        q: { en: 'What services does TREND offer?', bg: 'Какви услуги предлага TREND?' },
         a: {
-          en: 'Cuts, blow dry, balayage, premium coloring (KYDRA), REDKEN & ALTERNA treatments, K18 molecular repair, bridal styling, lash extensions.',
-          bg: 'Подстригване, сешоар, балеаж, премиум боядисване (KYDRA), терапии с REDKEN и ALTERNA, K18 молекулярно възстановяване, сватбени прически, удължаване на мигли.'
+          en: 'Women\'s haircuts, blow dries, flat-iron and curling styling, formal and bridal hairstyles, premium coloring with KYDRA by Phyto, highlights, balayage, toning, bond repair and hair treatments with REDKEN, ALTERNA Caviar and K18, and eyelash extensions.',
+          bg: 'Дамско подстригване, сешоар, стилизиране с преса и маша, официални и сватбени прически, премиум боядисване с KYDRA by Phyto, кичури, балеаж, тониране, бонд възстановяване и терапии с REDKEN, ALTERNA Caviar и K18, както и удължаване на мигли.'
         }
       },
       {
-        q: {
-          en: 'What products do you use?',
-          bg: 'Какви продукти използвате?'
-        },
+        q: { en: 'What products do you use?', bg: 'Какви продукти използвате?' },
         a: {
-          en: 'We use only salon-exclusive professional brands: REDKEN for daily care and styling, K18 Molecular Repair for deep keratin restoration, ALTERNA Caviar for luxury anti-aging treatments, and KYDRA by Phyto for gentle, long-lasting color.',
-          bg: 'Използваме само салонни професионални марки: REDKEN за ежедневна грижа и стилизиране, K18 Molecular Repair за дълбоко кератиново възстановяване, ALTERNA Caviar за луксозни anti-aging терапии и KYDRA by Phyto за нежно и дълготрайно боядисване.'
+          en: 'Only salon-exclusive professional brands: REDKEN for daily care and styling, K18 Molecular Repair for deep keratin restoration, ALTERNA Caviar for luxury anti-aging treatments, and KYDRA by Phyto for gentle, long-lasting color.',
+          bg: 'Само салонни професионални марки: REDKEN за ежедневна грижа и стилизиране, K18 Molecular Repair за дълбоко кератиново възстановяване, ALTERNA Caviar за луксозни anti-aging терапии и KYDRA by Phyto за нежно и дълготрайно боядисване.'
         }
       },
       {
-        q: {
-          en: 'How much is a haircut?',
-          bg: 'Колко струва подстригването?'
-        },
+        q: { en: 'How much is a haircut at TREND in Sofia?', bg: 'Колко струва подстригване в TREND София?' },
         a: {
-          en: "From 35 EUR. Blow dry from 33 EUR, coloring from 45 EUR, treatments from 100 EUR.",
-          bg: 'От 35 EUR. Сешоар от 33 EUR, боядисване от 45 EUR, терапии от 100 EUR.'
+          en: 'A women\'s haircut starts at 17.90 EUR, a blow dry at 16.87 EUR, a haircut with blow dry at 31.70 EUR, coloring at 23.01 EUR and hair treatments at 17.90 EUR. The exact price depends on hair length and the care you choose; the full price list is on the Services page.',
+          bg: 'Дамското подстригване е от 17.90 EUR, сешоарът от 16.87 EUR, подстригване със сешоар от 31.70 EUR, боядисването от 23.01 EUR, а терапиите за коса от 17.90 EUR. Точната цена зависи от дължината на косата и избраната грижа; пълният ценоразпис е на страница Услуги.'
         }
       },
       {
-        q: {
-          en: 'Do you do balayage?',
-          bg: 'Правите ли балеаж?'
-        },
+        q: { en: 'Do you do balayage and highlights?', bg: 'Правите ли балеаж и кичури?' },
         a: {
-          en: 'Yes — KYDRA color, finished with REDKEN bonding.',
-          bg: 'Да — боядисване с KYDRA, завършено с REDKEN bonding.'
+          en: 'Yes. Balayage, highlights and contouring are done with KYDRA by Phyto color and can be finished with bond-repair care. Because the price depends on length and technique, it is set after a short consultation.',
+          bg: 'Да. Балеаж, кичури и контуринг правим с боите KYDRA by Phyto и можем да ги завършим с бонд грижа. Цената зависи от дължината и техниката, затова се определя след кратка консултация.'
         }
       },
       {
-        q: {
-          en: 'Opening hours?',
-          bg: 'Работно време?'
-        },
+        q: { en: 'What are the opening hours?', bg: 'Какво е работното време?' },
         a: {
-          en: 'Mon, Wed, Fri 09:00–19:30 · Sat, Sun 09:00–19:00 · Tue & Thu closed.',
-          bg: 'Пон, Сряда, Пет 09:00–19:30 · Съб, Нед 09:00–19:00 · Вт и Чет — почивен.'
+          en: 'Monday, Wednesday and Friday 09:00–19:30; Saturday and Sunday 09:00–19:00. On Tuesday and Thursday (10:00–19:00) the studio works by appointment only — book through our website or call +359 888 599 590.',
+          bg: 'Понеделник, сряда и петък 09:00–19:30; събота и неделя 09:00–19:00. Във вторник и четвъртък (10:00–19:00) студиото работи само със запазен час — през сайта ни или на +359 888 599 590.'
         }
       },
       {
-        q: {
-          en: 'Do you speak English?',
-          bg: 'Говорите ли английски?'
-        },
+        q: { en: 'Do you do bridal and special-occasion hair?', bg: 'Правите ли сватбени и официални прически?' },
         a: {
-          en: 'Bulgarian primarily — English with the support of translation software.',
-          bg: 'Основно български — английски с помощта на софтуер за превод.'
+          en: 'Yes. Formal updos start at 46.02 EUR, and a trial hairstyle before the big day is 30.68 EUR.',
+          bg: 'Да. Официалните прически са от 46.02 EUR, а пробна прическа преди големия ден е 30.68 EUR.'
         }
       },
       {
-        q: {
-          en: 'How do I book?',
-          bg: 'Как да запазя час?'
-        },
+        q: { en: 'Can I get advice before booking?', bg: 'Мога ли да получа съвет, преди да запазя час?' },
         a: {
-          en: 'Book online right here on the site, call +359 888 599 590, or use Viber / Studio24.',
-          bg: 'Запазете час онлайн тук на сайта, на +359 888 599 590 или през Viber / Studio24.'
+          en: 'Yes — message us on Viber with a photo of your hair and Tedi will recommend the right service. It is free and needs no appointment.',
+          bg: 'Да — пишете ни във Viber със снимка на косата си и Теди ще ви препоръча правилната услуга. Безплатно е и не изисква запазен час.'
+        }
+      },
+      {
+        q: { en: 'Do you speak English?', bg: 'Говорите ли английски?' },
+        a: {
+          en: 'The studio works mainly in Bulgarian; English-speaking clients are welcome and we communicate with the help of translation software.',
+          bg: 'Студиото работи основно на български; клиентите, говорещи английски, са добре дошли — общуваме с помощта на софтуер за превод.'
+        }
+      },
+      {
+        q: { en: 'How do I book an appointment?', bg: 'Как да запазя час?' },
+        a: {
+          en: 'Book online via Studio24, call +359 888 599 590, or message us on Viber. Tuesday and Thursday appointments are available through our website or by phone.',
+          bg: 'Запазете час онлайн през Studio24, на +359 888 599 590 или във Viber. Часове във вторник и четвъртък се запазват през сайта ни или по телефона.'
         }
       }
     ]

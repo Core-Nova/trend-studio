@@ -1,4 +1,38 @@
+# Search engines and AI assistants are welcome: the salon wants to be found
+# and quoted. Named bots are listed explicitly so this is a decision, not a
+# default — keep them allowed unless that changes.
 User-agent: *
+Allow: /
+
+# Google (Search, AI Overviews / AI Mode, Gemini grounding)
+User-agent: Googlebot
+User-agent: Google-Extended
+Allow: /
+
+# Bing / Copilot
+User-agent: Bingbot
+Allow: /
+
+# OpenAI (ChatGPT search and browsing, training)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+Allow: /
+
+# Anthropic (Claude)
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+Allow: /
+
+# Perplexity
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Allow: /
+
+# Apple Intelligence / Siri
+User-agent: Applebot
+User-agent: Applebot-Extended
 Allow: /
 
 Sitemap: https://trendbytedi.com/sitemap.xml

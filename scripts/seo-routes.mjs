@@ -43,6 +43,8 @@ import { translations } from '../src/translations/index.js'
 import { DEFAULT_LANG, LANGS, localePath } from '../src/lib/routes.js'
 import { photoPath } from '../src/lib/photos.js'
 import { photoMarkup, photosFor, writePublicPhotos } from './photos.mjs'
+import { SITE } from '../src/lib/constants.js'
+import { buildLlmsTxt, pageSchemas, schemaTags } from './structured-data.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(ROOT, 'dist')
@@ -105,12 +107,14 @@ const siteNav = (lang, current) => {
   return `<nav>\n<ul>\n${items.join('\n')}\n</ul>\n</nav>`
 }
 
-/** Name/address/phone, repeated on every page — local search wants it consistent. */
+/** Name/address/phone/hours, repeated on every page — local search wants it consistent. */
 const nap = (tr) => `
 <aside>
   <p><strong>TREND Hair Boutique Studio</strong></p>
   <p>${escLines(tr(translations.contact.addressText))}</p>
   <p><a href="tel:+359888599590">0888 599 590</a></p>
+  <p>${escLines(tr(translations.contact.hoursText))}</p>
+  <p><a href="${SITE.mapsUrl}">${escText(tr(translations.contact.mapLink))}</a></p>
 </aside>`
 
 const servicesBody = (tr) => {
@@ -166,8 +170,13 @@ const aboutBody = (tr) => {
   out.push(
     `<h2>${escText(tr(translations.studio.title))}</h2>`,
     `<p>${escText(tr(translations.studio.intro))}</p>`,
-    photoMarkup('/about', tr)
+    photoMarkup('/about', tr),
+    // Mirrors the FAQ component; the page's FAQPage JSON-LD is the same items.
+    `<h2>${escText(tr(translations.faq.title))}</h2>`
   )
+  for (const item of translations.faq.items) {
+    out.push(`<h3>${escText(tr(item.q))}</h3>`, `<p>${escText(tr(item.a))}</p>`)
+  }
   return out.join('\n')
 }
 
@@ -183,6 +192,7 @@ const contactBody = (tr) => {
     '<p><a href="mailto:trendstudiotedi@gmail.com">trendstudiotedi@gmail.com</a></p>',
     `<h2>${escText(tr(c.hours))}</h2>`,
     `<p>${escLines(tr(c.hoursText))}</p>`,
+    `<p><a href="${SITE.mapsUrl}">${escText(tr(c.mapLink))}</a></p>`,
   ].join('\n')
 }
 
@@ -207,6 +217,7 @@ const homeBody = (tr) => {
   const out = [
     '<h1>TREND Hair Boutique Studio</h1>',
     `<p>${escText(tr(translations.hero.subtitle))}</p>`,
+    `<p>${escText(tr(translations.seo.summary))}</p>`,
     `<p>${escText(tr(translations.hero.tagline))}</p>`,
     `<h2>${escText(tr(translations.nav.about))}</h2>`,
     `<p>${escText(tr(translations.about.paragraph1))}</p>`,
@@ -397,6 +408,18 @@ export const applyBody = (html, markup, { lang = DEFAULT_LANG, route } = {}) => 
   )
 }
 
+const LD_JSON_RE = /[ \t]*<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\r?\n?/g
+
+/**
+ * Replace every JSON-LD block of the shell with the page's own, generated from
+ * the site's data (scripts/structured-data.mjs). Pure — no IO.
+ */
+export const applyStructuredData = (html, blocks) => {
+  if (!/<\/head>/.test(html)) throw new Error('seo-routes: </head> not found')
+  const tags = schemaTags(blocks)
+  return html.replace(LD_JSON_RE, '').replace(/([ \t]*)<\/head>/, (_m, indent) => `${tags}\n${indent}</head>`)
+}
+
 // ---------- sitemap ----------
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -457,6 +480,10 @@ ${urls.join('\n')}
 const main = async () => {
   const shell = readFileSync(join(DIST, 'index.html'), 'utf8')
   let prerendered = 0
+  // A shallow CI checkout has no history to date individual files against, so
+  // the tip commit stands in rather than emitting today's date for everything.
+  const fallback = repoDate()
+  const lastmod = (meta) => gitDate(meta.sources) || fallback
 
   for (const [route, meta] of Object.entries(ROUTES)) {
     if (!meta.body) continue
@@ -478,7 +505,12 @@ const main = async () => {
             lang,
             alternates,
           })
-      const html = applyBody(withHead, meta.body(trFor(lang)), { lang, route })
+      const schemas = pageSchemas(route, lang, {
+        title: meta.title[lang],
+        description: meta.description[lang],
+        dateModified: lastmod(meta),
+      })
+      const html = applyBody(applyStructuredData(withHead, schemas), meta.body(trFor(lang)), { lang, route })
       // "/en/gallery/" → dist/en/gallery/index.html, "/" → dist/index.html
       const file = join(DIST, ...routePath(route, lang).split('/').filter(Boolean), 'index.html')
       mkdirSync(dirname(file), { recursive: true })
@@ -493,15 +525,15 @@ const main = async () => {
   writeFileSync(notFound, applyNotFound(readFileSync(notFound, 'utf8')))
   console.log(`  ${'404'.padEnd(15)} → dist/404.html (noindex)`)
 
-  // A shallow CI checkout has no history to date individual files against, so
-  // the tip commit stands in rather than emitting today's date for everything.
-  const fallback = repoDate()
-  const sitemap = buildSitemap((_route, meta) => gitDate(meta.sources) || fallback)
+  const sitemap = buildSitemap((_route, meta) => lastmod(meta))
   writeFileSync(join(DIST, 'sitemap.xml'), sitemap)
+
+  // llms.txt (llmstxt.org): the plain-text brief LLM crawlers look for at the root.
+  writeFileSync(join(DIST, 'llms.txt'), buildLlmsTxt(Object.entries(ROUTES).filter(([, m]) => m.body)))
 
   const photos = await writePublicPhotos(DIST)
 
-  console.log(`\n✓ generated ${prerendered} crawlable route pages + sitemap.xml + ${photos} photos in dist/photos/`)
+  console.log(`\n✓ generated ${prerendered} crawlable route pages + sitemap.xml + llms.txt + ${photos} photos in dist/photos/`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

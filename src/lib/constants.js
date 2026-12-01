@@ -11,7 +11,8 @@ export const SITE = {
   // keeps CI/preview builds working without a build-time secret. Override with
   // VITE_BACKEND_URL (e.g. to point at a staging deployment).
   backendUrl:
-    import.meta.env.VITE_BACKEND_URL ||
+    // `?.`: the build scripts (plain Node, no import.meta.env) import SITE too.
+    import.meta.env?.VITE_BACKEND_URL ||
     'https://script.google.com/macros/s/AKfycbzxrXX3GSNbjWG7us6_8IlFHi2GB0x4t5rrC3S7DFt3Yx2q-F6BsRSaUhyiX4R9ldtF/exec',
   studio24Url: 'https://studio24.bg/hair-boutique-studio-trend-s4258',
   instagramUrl: 'https://instagram.com/trendbytedi',

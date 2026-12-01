@@ -10,7 +10,7 @@ TREND Hair Boutique Studio is a luxury hair salon in central Sofia, Bulgaria.
 - **Email:** trendstudiotedi@gmail.com
 - **Domain:** trendbytedi.com
 - **Services:** Haircuts, blow dries, coloring (KYDRA by Phyto), hair treatments (ALTERNA, REDKEN), eyelash extensions, special occasion styling
-- **Prices in EUR.** Opening hours vary by day (Mon/Wed/Fri 09–19:30, Tue/Thu 10–19, Sat/Sun 09–19).
+- **Prices in EUR.** Public hours (Google Maps, Studio24): Mon/Wed/Fri 09–19:30, Sat/Sun 09–19. **Tue/Thu 10–19 are website-booking-only days**: Google and Studio24 list them as days off, the salon is open only for appointments booked through the website (or by phone). So the JSON-LD `openingHoursSpecification` lists only the public days (`PUBLIC_HOURS`), and the Tue/Thu appointments are described in prose (contact hours text, FAQ, llms.txt)
 - **Languages:** English + Bulgarian (bilingual throughout the UI); Bulgarian at `/…`, English at `/en/…`
 - **Google rating:** never hardcode the rating or the review count — both are scraped weekly and live in `public/reviews.json` (see Reviews Pipeline). It was 4.9 / 60 in Nov 2026, while the site still showed 5.0 because the scraper defaulted to 5.0 whenever it missed the header.
 
@@ -142,10 +142,10 @@ scrape now writes all of them — never update any by hand:
 |---|---|---|
 | `public/reviews.json` | `scripts/fetch-reviews.mjs` | runtime — `useReviews()` fetches it for the Reviews section |
 | `src/data/reviews.js` | same script | build — offline fallback, and the hero `RatingBadge` imports it statically |
-| `index.html` JSON-LD `aggregateRating` | same script (`updateSchemaRating`) | build — what Google reads for the star rich-result |
+| JSON-LD `aggregateRating`/`review` + `llms.txt` | `scripts/structured-data.mjs`, from `src/data/reviews.js` | build — what Google and AI assistants read |
 | This file's business-context line | nothing | never — so it carries no number |
 
-- `npm run fetch-reviews` (Playwright, no API key) scrapes the Maps listing and rewrites the first three. None are committed by CI; **both** workflows run it **before** `npm run build`, because the hero badge and the JSON-LD are baked in at build time — only the JSON is fetched at runtime
+- `npm run fetch-reviews` (Playwright, no API key) scrapes the Maps listing and rewrites the first two (the build derives the rest). None are committed by CI; **both** workflows run it **before** `npm run build`, because the hero badge and the JSON-LD are baked in at build time — only the JSON is fetched at runtime
   - `update-reviews.yml`: every Monday 04:00 UTC or manual dispatch, then deploys. Build and deploy are separate jobs (`deploy` `needs: build`), as in `deploy.yml`: when they shared one job, the 23 Nov 2026 run's `deploy-pages` reported the just-uploaded `github-pages` artifact as missing and that week's reviews never went live
   - `deploy.yml` (every push to main): best-effort (`continue-on-error`). Without it a push deploy ships the committed snapshot and undoes the Monday refresh — that happened in Nov 2026
 - GitHub disables a scheduled workflow after 60 days without commits (`update-reviews.yml` was `disabled_inactivity` from Nov 2 2026). Re-enable it in the Actions tab; a push deploy refreshes reviews either way
@@ -193,7 +193,8 @@ npm run format       # Prettier
 - Static site on GitHub Pages via `gh-pages` package
 - `vite.config.js` supports `VITE_BASE_PATH` env var for non-root deployments
 - Every deploy replaces the whole site, so the hashed chunks an open tab knows about are gone (404). Route pages are lazy-loaded through `lazyPage()` (`src/lib/lazyPage.js`), never bare `React.lazy`: a failed chunk import reloads the page once (sessionStorage guard against loops) instead of showing the ErrorBoundary's "Something went wrong" — that was what visitors saw after leaving a tab open across a deploy
-- Structured data (JSON-LD `HairSalon` schema) in `index.html`
+- Structured data is **generated**, never hand-written: `scripts/structured-data.mjs` builds each prerendered page's JSON-LD (one `@graph` of WebSite + HairSalon + the typed page; a BreadcrumbList with `id="breadcrumb-schema"`, which React's `useBreadcrumbSchema` takes over; FAQPage only on `/about`, where the FAQ is shown) in that page's language, and `dist/llms.txt`. Prices come from `services.json`, rating/reviews from `reviews.js`, FAQ from `translations.faq`, the summary from `translations.seo.summary`. `index.html` carries no JSON-LD (dev and the noindex 404 have none). The hand-written version had shipped lev prices as EUR and contradictory hours. Locked in by `src/__tests__/structuredData.test.js` — FAQ answers may quote only EUR amounts that exist in `services.json`
+- `public/robots.txt` explicitly allows the search and AI crawlers (Google-Extended, OAI-SearchBot/GPTBot, ClaudeBot, PerplexityBot, Applebot-Extended …) — keep it that way unless the owner decides otherwise
 
 ### Prerendering (`scripts/seo-routes.mjs`)
 Pages serves a pure SPA, so without this every route returned the 404 fallback
