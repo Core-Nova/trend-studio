@@ -24,6 +24,7 @@ export const useContact = () => {
     studio24Text: t(translations.contact.bookBtn),
     studio24Url: SITE.studio24Url,
     mapLink: t(translations.contact.mapLink),
+    mapTitle: t(translations.contact.mapTitle),
     mapEmbedUrl: SITE.mapsEmbedUrl,
     mapSearchUrl: SITE.mapsUrl
   }

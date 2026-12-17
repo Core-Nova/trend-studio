@@ -46,6 +46,9 @@ const CONFIG = {
     studio24Cancelled: 'studio24-cancelled', // cancellation → event deleted
     studio24Trimmed: 'studio24-trimmed', // partial cancellation → event shortened
     studio24NotFound: 'studio24-not-found', // cancellation matched no event (+ needs-check)
+    // Booked over time the calendar already gave someone else — a website
+    // booking or the owner's own event (+ needs-check; event red; owner emailed).
+    studio24Overlap: 'studio24-overlap',
     // Length is a guess: a service missing from the Services tab (+ needs-check)
     // — the Gmail twin of the ⚠️ event title.
     studio24DefaultTime: 'studio24-default-time',

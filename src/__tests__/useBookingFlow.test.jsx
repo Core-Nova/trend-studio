@@ -163,6 +163,22 @@ describe('useBookingFlow', () => {
     expect(result.current.step).toBe('details')
   })
 
+  it('never shows "booked" without the event the backend made (honeypot fake success)', async () => {
+    createBooking.mockResolvedValue({ ok: true }) // what a filled honeypot answers
+    const { result } = setup()
+    act(() => result.current.toggleItem(bangsTrim))
+    act(() => result.current.goToStep('time'))
+    await waitFor(() => expect(result.current.availability.status).toBe('ready'))
+    act(() => result.current.goToStep('details'))
+    fillValidForm(result)
+
+    await act(() => result.current.submit())
+
+    expect(result.current.step).toBe('details')
+    expect(result.current.submitState).toBe('error')
+    expect(result.current.submitError).toBe('server_error')
+  })
+
   it('ignores a second submit while one is in flight', async () => {
     let resolveBooking
     createBooking.mockReturnValue(new Promise((resolve) => { resolveBooking = resolve }))

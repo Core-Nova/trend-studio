@@ -1,5 +1,6 @@
 import { SectionHeader } from '../atoms/SectionHeader'
 import { RatingBadge } from './RatingBadge'
+import { translations } from '../../translations'
 import { ReviewsCarousel } from './ReviewsCarousel'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
 import { trackEvent } from '../../lib/analytics'
@@ -16,7 +17,7 @@ export const ReviewsView = ({
   <section id="reviews" className="reviews reviews--bg" style={{ backgroundImage: `url(${bgImage})` }}>
     <div className={`container scroll-reveal ${revealed ? 'scroll-reveal--visible' : ''}`} ref={ref}>
       <SectionHeader tag={sectionTag} title={title} />
-      <RatingBadge rating={rating} totalCount={totalCount} profileUrl={googleUrl} />
+      <RatingBadge rating={rating} totalCount={totalCount} profileUrl={googleUrl} label={translations.reviews.badge[lang]} />
       <ReviewsCarousel reviews={reviews} lang={lang} googleUrl={googleUrl} />
       <div className="google-reviews-link">
         <a

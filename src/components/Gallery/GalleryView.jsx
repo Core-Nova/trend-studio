@@ -7,8 +7,10 @@ import { StoriesViewer } from '../Stories/StoriesViewer'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
 import { trackInstagramClick } from '../../lib/ctaTracking'
 import { PATHS } from '../../lib/routes'
+import { useLanguage } from '../../contexts/LanguageContext'
+import { translations, fill } from '../../translations'
 
-const Lightbox = ({ images, index, onClose, onPrev, onNext, lightboxRef }) => {
+const Lightbox = ({ images, index, onClose, onPrev, onNext, lightboxRef, labels }) => {
   if (index === null) return null
 
   // Portal to <body>: ancestors with a transform (e.g. .scroll-reveal--visible)
@@ -20,7 +22,7 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext, lightboxRef }) => {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Image lightbox"
+      aria-label={labels.lightbox}
       tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose()
@@ -28,8 +30,8 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext, lightboxRef }) => {
         else if (e.key === 'ArrowRight') onNext()
       }}
     >
-      <button className="lightbox__close" onClick={onClose} aria-label="Close lightbox">&times;</button>
-      <button className="lightbox__prev" onClick={(e) => { e.stopPropagation(); onPrev() }} aria-label="Previous image">&lsaquo;</button>
+      <button className="lightbox__close" onClick={onClose} aria-label={labels.close}>&times;</button>
+      <button className="lightbox__prev" onClick={(e) => { e.stopPropagation(); onPrev() }} aria-label={labels.prevImage}>&lsaquo;</button>
       <ResponsiveImage
         src={images[index].src}
         srcSetWebp={images[index].srcSetWebp}
@@ -39,7 +41,7 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext, lightboxRef }) => {
         className="lightbox__img"
         onClick={(e) => e.stopPropagation()}
       />
-      <button className="lightbox__next" onClick={(e) => { e.stopPropagation(); onNext() }} aria-label="Next image">&rsaquo;</button>
+      <button className="lightbox__next" onClick={(e) => { e.stopPropagation(); onNext() }} aria-label={labels.nextImage}>&rsaquo;</button>
     </div>,
     document.body
   )
@@ -52,6 +54,9 @@ export const GalleryView = ({
   showSeeAll, seeAllBtn, isMobile, stories, lightbox, carousel, allImages, allImageUrls, storyGroups
 }) => {
   const { ref, revealed } = useScrollReveal()
+  const { lang } = useLanguage()
+  // Every gallery string in the page's language (screen-reader labels too).
+  const labels = Object.fromEntries(Object.entries(translations.gallery).map(([k, v]) => [k, v[lang]]))
   return (
   <section id="gallery" className={`gallery-section scroll-reveal ${revealed ? 'scroll-reveal--visible' : ''}`} ref={ref}>
     <div className="gallery-header">
@@ -67,7 +72,7 @@ export const GalleryView = ({
           <button
             className="gallery-carousel__arrow gallery-carousel__arrow--prev"
             onClick={carousel.prev}
-            aria-label="Previous images"
+            aria-label={labels.prevImages}
           >
             &#8249;
           </button>
@@ -103,7 +108,7 @@ export const GalleryView = ({
           <button
             className="gallery-carousel__arrow gallery-carousel__arrow--next"
             onClick={carousel.next}
-            aria-label="Next images"
+            aria-label={labels.nextImages}
           >
             &#8250;
           </button>
@@ -114,14 +119,14 @@ export const GalleryView = ({
               key={i}
               className={`gallery-carousel__dot ${i === carousel.currentIndex ? 'gallery-carousel__dot--active' : ''}`}
               onClick={() => carousel.goTo(i)}
-              aria-label={`Go to image ${i + 1}`}
+              aria-label={fill(labels.goTo, { n: i + 1 })}
             />
           ))}
         </div>
       </>
     )}
     {isMobile && (
-      <StoriesHighlights groups={storyGroups} onOpen={stories.open} />
+      <StoriesHighlights groups={storyGroups} label={labels.storiesLabel} onOpen={stories.open} />
     )}
     <div className="gallery-instagram">
       <p>{followText}</p>
@@ -130,7 +135,7 @@ export const GalleryView = ({
         target="_blank"
         rel="noopener noreferrer"
         className="instagram-link"
-        aria-label={`Follow ${instagramHandle} on Instagram`}
+        aria-label={fill(labels.followAria, { handle: instagramHandle })}
         onClick={() => trackInstagramClick('gallery_section')}
       >
         <svg className="instagram-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="20" height="20">
@@ -152,11 +157,14 @@ export const GalleryView = ({
         onPrev={lightbox.prev}
         onNext={lightbox.next}
         lightboxRef={lightbox.lightboxRef}
+        labels={labels}
       />
     )}
     {isMobile && (
       <StoriesViewer
         images={allImageUrls}
+        alts={allImages.map((img) => img.alt)}
+        labels={labels}
         currentIndex={stories.currentIndex}
         progress={stories.progress}
         onClose={stories.close}

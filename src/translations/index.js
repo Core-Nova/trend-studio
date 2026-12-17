@@ -1,3 +1,6 @@
+/** Replaces "{name}" placeholders in a translated string: fill('{n} services', { n: 8 }). */
+export const fill = (str, vars) => String(str).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m))
+
 export const translations = {
   nav: {
     home: { en: 'Home', bg: 'Начало' },
@@ -18,7 +21,17 @@ export const translations = {
     sectionTag: { en: 'Our Work', bg: 'Нашата работа' },
     title: { en: 'Gallery', bg: 'Галерия' },
     followText: { en: 'Follow us for more inspiration', bg: 'Последвайте ни за още вдъхновение' },
-    seeAllBtn: { en: 'View Full Gallery', bg: 'Вижте цялата галерия' }
+    seeAllBtn: { en: 'View Full Gallery', bg: 'Вижте цялата галерия' },
+    storiesLabel: { en: 'Gallery', bg: 'Галерия' },
+    viewer: { en: 'Image viewer', bg: 'Преглед на снимки' },
+    lightbox: { en: 'Image lightbox', bg: 'Увеличена снимка' },
+    close: { en: 'Close', bg: 'Затвори' },
+    prevImage: { en: 'Previous image', bg: 'Предишна снимка' },
+    nextImage: { en: 'Next image', bg: 'Следваща снимка' },
+    prevImages: { en: 'Previous images', bg: 'Предишни снимки' },
+    nextImages: { en: 'Next images', bg: 'Следващи снимки' },
+    goTo: { en: 'Go to image {n}', bg: 'Към снимка {n}' },
+    followAria: { en: 'Follow {handle} on Instagram', bg: 'Последвайте {handle} в Instagram' }
   },
 
   instagram: {
@@ -93,6 +106,10 @@ export const translations = {
   services: {
     sectionTag: { en: 'What We Offer', bg: 'Какво предлагаме' },
     title: { en: 'Our Services', bg: 'Нашите услуги' },
+    // "{n}" is replaced with the number (fill() in src/translations).
+    count: { en: '{n} services', bg: '{n} услуги' },
+    countOne: { en: '1 service', bg: '1 услуга' },
+    more: { en: '+ more', bg: '+ още' },
     descriptions: [
       {
         en: 'Precision cuts, blow drying, flat iron and curling iron styling, and formal hairstyles tailored to your personal style.',
@@ -123,9 +140,13 @@ export const translations = {
     sectionTag: { en: 'Client Testimonials', bg: 'Отзиви от клиенти' },
     title: { en: 'What Our Clients Say', bg: 'Какво казват нашите клиенти' },
     googleBtn: { en: 'See All Google Reviews', bg: 'Вижте всички Google отзиви' },
+    badge: { en: 'Reviews', bg: 'отзива' },
+    prev: { en: 'Previous review', bg: 'Предишен отзив' },
+    next: { en: 'Next review', bg: 'Следващ отзив' },
+    goTo: { en: 'Go to review {n}', bg: 'Към отзив {n}' },
     note: {
-      en: 'Reviews are loaded directly from Google. If reviews don\'t appear, please visit our Google Business Profile.',
-      bg: 'Отзивите се зареждат директно от Google. Ако отзивите не се появят, моля посетете нашия Google Business профил.'
+      en: 'Reviews come from our Google Business Profile and are updated every week.',
+      bg: 'Отзивите са от нашия профил в Google и се обновяват всяка седмица.'
     }
   },
 
@@ -148,7 +169,8 @@ export const translations = {
     bookOnlineBtn: { en: 'Book Online', bg: 'Запазете час онлайн' },
     viber: { en: 'Chat on Viber', bg: 'Пишете ни във Viber' },
     callBtn: { en: 'Call Us', bg: 'Обадете се' },
-    mapLink: { en: 'Open in Google Maps', bg: 'Отвори в Google Maps' }
+    mapLink: { en: 'Open in Google Maps', bg: 'Отвори в Google Maps' },
+    mapTitle: { en: 'Map: TREND Hair Boutique Studio, 8 Tsar Kaloyan St., Sofia', bg: 'Карта: TREND Бутиково фризьорско студио, ул. Цар Калоян 8, София' }
   },
 
   booking: {
@@ -397,6 +419,18 @@ export const translations = {
         }
       }
     ]
+  },
+
+  // Screen-reader labels of the site chrome (navbar, footer, back-to-top).
+  a11y: {
+    skip: { en: 'Skip to content', bg: 'Към съдържанието' },
+    home: { en: 'TREND Hair Boutique Studio — home', bg: 'TREND Бутиково фризьорско студио — начало' },
+    menu: { en: 'Toggle menu', bg: 'Отвори или затвори менюто' },
+    language: { en: 'Language', bg: 'Език' },
+    instagram: { en: 'Follow @trendbytedi on Instagram', bg: 'Последвайте @trendbytedi в Instagram' },
+    call: { en: 'Call TREND Studio', bg: 'Обадете се на TREND' },
+    map: { en: 'Find us on Google Maps', bg: 'Намерете ни в Google Maps' },
+    backToTop: { en: 'Back to top', bg: 'Към началото на страницата' }
   },
 
   mobile: {

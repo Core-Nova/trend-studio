@@ -29,7 +29,15 @@
  * Messages are applied in the order they were sent (not Gmail's newest-first
  * thread order), so a move — "Нова" for the new time plus "Отменена" for the
  * old one, in either order — and a cancel-then-rebook both end right even
- * when one run reads them together.
+ * when one run reads them together. A message that fails holds back every
+ * later one until it succeeds or is given up on, so a retry can't reorder
+ * them either.
+ *
+ * A Studio24 booking that lands on time the calendar already gives to
+ * someone else — a website booking made before the email arrived, or an
+ * event the owner added — is a double booking: Studio24 can't see those. It
+ * is still added (the client was confirmed), but colored red, labeled
+ * 'studio24-overlap' + 'needs-check', and the owner is emailed.
  *
  * Recognized subjects:
  *  - "Нова резервация от <name> на <dd.mm.yyyy> в <hh:mm>"  → create event, or
@@ -79,9 +87,12 @@ function syncStudio24Emails() {
     try {
       state = loadS24State_() // re-read under the lock: an overlapping run may have handled some
       const labels = {}
-      pending.forEach(function (item) {
-        processS24Message_(item, state, labels)
-      })
+      for (let i = 0; i < pending.length; i++) {
+        // Stop at a message that will be retried: running the later ones now
+        // would apply them before it — e.g. a cancellation before the booking
+        // it cancels exists (not-found), then the booking on the retry.
+        if (!processS24Message_(pending[i], state, labels)) break
+      }
     } finally {
       lock.releaseLock()
     }
@@ -100,11 +111,12 @@ function syncStudio24Emails() {
   saveS24State_(state)
 }
 
+/** → false when the message failed and will be retried (it's not done yet). */
 function processS24Message_(item, state, labels) {
   const cfg = CONFIG.studio24
   const msg = item.msg
   const id = msg.getId()
-  if (state.done[id]) return
+  if (state.done[id]) return true
   const subject = msg.getSubject()
   const L = CONFIG.labels
   let outcome
@@ -116,7 +128,7 @@ function processS24Message_(item, state, labels) {
       state.attempts[id] = { n: tries, date: msg.getDate().getTime() }
       logSync_('error', subject, 'attempt ' + tries + '/' + cfg.maxAttempts + ', will retry: ' + err)
       saveS24State_(state)
-      return
+      return false
     }
     logSync_('error', subject, 'gave up after ' + tries + ' attempts: ' + err)
     notifyOwner_('Studio24 email NOT synced', [
@@ -134,6 +146,7 @@ function processS24Message_(item, state, labels) {
   saveS24State_(state)
 
   addLabels_(item.thread, [L.studio24Synced].concat(outcome), labels)
+  return true
 }
 
 /** Applies one Studio24 email. → the CONFIG.labels names saying what it did. */
@@ -349,7 +362,8 @@ const UNMATCHED_PREFIX_ = '⚠️ '
  *
  * @return {string[]} labels (CONFIG.labels): booked | updated | duplicate,
  *   plus default-time + needs-check when the length is a guess (a service
- *   missing from the Services tab, or no service lines at all).
+ *   missing from the Services tab, or no service lines at all), and
+ *   overlap + needs-check when the time was already taken (a double booking).
  */
 function handleNewReservation_(subject, plainBody, link) {
   const L = CONFIG.labels
@@ -375,19 +389,21 @@ function handleNewReservation_(subject, plainBody, link) {
   // and re-sent: the newest email wins; skipping it kept the old length.
   // (Any overlap used to count, which dropped a second, real booking by the
   // same client whenever our length estimate for the first ran into it.)
-  const existing = getCalendar_()
+  const atStart = getCalendar_()
     .getEvents(p.start, new Date(p.start.getTime() + 60000))
     .filter(function (ev) {
-      return (
-        ev.getStartTime().getTime() === p.start.getTime() &&
-        ev.getTag('source') === 'studio24' &&
-        ev.getTag('phone') === phone
-      )
-    })[0]
+      return ev.getStartTime().getTime() === p.start.getTime()
+    })
+  const existing = atStart.filter(function (ev) {
+    return ev.getTag('source') === 'studio24' && ev.getTag('phone') === phone
+  })[0]
   if (existing && existing.getTitle() === title) {
     logSync_('studio24-new', p.name + ' @ ' + p.start, 'duplicate_skipped')
     return [L.studio24Duplicate]
   }
+
+  let event
+  let outcome
   if (existing) {
     existing.setTime(p.start, plan.end)
     existing.setTitle(title)
@@ -397,30 +413,112 @@ function handleNewReservation_(subject, plainBody, link) {
       p.name + ' @ ' + p.start,
       'updated to ' + plan.minutes + 'min [' + plan.breakdown + '] (re-sent with other services)'
     )
-    return [L.studio24Updated].concat(guessed)
+    event = existing
+    outcome = [L.studio24Updated]
+  } else {
+    // A run that failed between createEvent and setTag left this exact event
+    // untagged: finish it instead of adding a second copy on the retry.
+    event = atStart.filter(function (ev) {
+      return ev.getTag('source') === null && ev.getTitle() === title
+    })[0]
+    const resumed = Boolean(event)
+    if (!event) {
+      event = getCalendar_().createEvent(title, p.start, plan.end, {
+        description: description,
+        location: CONFIG.address,
+      })
+    }
+    event.setTag('source', 'studio24')
+    event.setTag('phone', phone)
+    logSync_(
+      'studio24-new',
+      p.name + ' @ ' + p.start,
+      'created ' +
+        plan.minutes +
+        'min [' +
+        plan.breakdown +
+        ']' +
+        (p.services.length ? '' : ' no service lines parsed') +
+        (resumed ? ' (finished an interrupted run)' : '')
+    )
+    if (!p.services.length) {
+      notifyOwner_('Studio24 booking with unreadable services', [
+        'The services in this Studio24 booking could not be read, so it was blocked in the',
+        'calendar for the default ' + CONFIG.defaultServiceMin + ' minutes. Please check its length.',
+        '',
+        'Subject: ' + subject,
+        link ? 'Email: ' + link : '',
+      ])
+    }
+    outcome = [L.studio24Booked]
   }
+  outcome = outcome.concat(guessed)
 
-  const event = getCalendar_().createEvent(title, p.start, plan.end, {
-    description: description,
-    location: CONFIG.address,
-  })
-  event.setTag('source', 'studio24')
-  event.setTag('phone', phone)
-  logSync_(
-    'studio24-new',
-    p.name + ' @ ' + p.start,
-    'created ' + plan.minutes + 'min [' + plan.breakdown + ']' + (p.services.length ? '' : ' no service lines parsed')
-  )
-  if (!p.services.length) {
-    notifyOwner_('Studio24 booking with unreadable services', [
-      'The services in this Studio24 booking could not be read, so it was blocked in the',
-      'calendar for the default ' + CONFIG.defaultServiceMin + ' minutes. Please check its length.',
-      '',
-      'Subject: ' + subject,
-      link ? 'Email: ' + link : '',
-    ])
+  const clashes = doubleBookings_(event)
+  if (clashes.length) {
+    flagDoubleBooking_(event, clashes, subject, link)
+    outcome.push(L.studio24Overlap, L.needsCheck)
   }
-  return [L.studio24Booked].concat(guessed)
+  return outcome
+}
+
+/**
+ * Events sharing the Studio24 booking's time that are NOT Studio24's — a
+ * website booking or one the owner added. Studio24 never sells one time
+ * twice, so an overlap between two of its bookings is only our length
+ * estimate and is not reported; a website booking whose client declined is
+ * already cancelled (the sweep deletes it within minutes).
+ */
+function doubleBookings_(event) {
+  const s = event.getStartTime().getTime()
+  const e = event.getEndTime().getTime()
+  return timedEvents_(new Date(s), new Date(e)).filter(function (ev) {
+    if (ev.getId() === event.getId()) return false
+    if (!(ev.getStartTime().getTime() < e && s < ev.getEndTime().getTime())) return false // only touches
+    const source = ev.getTag('source')
+    if (source === 'studio24') return false
+    return !(source === 'website' && clientDeclined_(ev))
+  })
+}
+
+const DOUBLE_BOOKED_NOTE_ = '⚠️ ДВОЙНА РЕЗЕРВАЦИЯ / DOUBLE BOOKING — същия час има: '
+
+/**
+ * Marks a double-booked Studio24 event so it can't be missed: red in the
+ * owner's calendar (it has no guests, so nobody else sees the color), a note
+ * in its description, a SyncLog row and an email — two clients now expect the
+ * same time, and one of them has to be called.
+ */
+function flagDoubleBooking_(event, clashes, subject, link) {
+  const tz = Session.getScriptTimeZone()
+  const span = function (ev) {
+    return (
+      Utilities.formatDate(ev.getStartTime(), tz, 'dd.MM.yyyy HH:mm') +
+      '–' +
+      Utilities.formatDate(ev.getEndTime(), tz, 'HH:mm')
+    )
+  }
+  const others = clashes.map(function (ev) {
+    return ev.getTitle() + ' (' + span(ev) + ')'
+  })
+  try {
+    event.setColor(CalendarApp.EventColor.RED)
+  } catch (err) {
+    console.error('flagDoubleBooking_ setColor: ' + err) // cosmetic — the label and email still go out
+  }
+  event.setDescription((event.getDescription() || '') + '\n\n' + DOUBLE_BOOKED_NOTE_ + others.join('; '))
+  logSync_('studio24-new', event.getTitle() + ' @ ' + span(event), 'DOUBLE BOOKING with ' + others.join('; '))
+  notifyOwner_('Double booking: ' + event.getTitle(), [
+    'A Studio24 booking arrived for a time the calendar already gives to someone else, so',
+    'two clients now expect the same time. Studio24 cannot see website bookings or events',
+    'added by hand. Call one of the clients and move them; the event is red in the calendar.',
+    '',
+    'Studio24: ' + event.getTitle() + ' (' + span(event) + ')',
+    'Already booked: ' + others.join('; '),
+    '',
+    'Subject: ' + subject,
+    link ? 'Email: ' + link : '',
+  ])
 }
 
 /**

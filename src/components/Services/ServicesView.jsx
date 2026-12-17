@@ -86,22 +86,22 @@ const ServiceItem = memo(({ name, duration, priceEur, note, options }) => {
   )
 })
 
-const PreviewPills = memo(({ preview, hasMore }) => (
+const PreviewPills = memo(({ preview, hasMore, moreLabel }) => (
   <ul className="svc-pills">
     {preview.map((item, i) => (
       <li key={i} className="svc-pill">{item}</li>
     ))}
-    {hasMore && <li className="svc-pill svc-pill--more">+ more</li>}
+    {hasMore && <li className="svc-pill svc-pill--more">{moreLabel}</li>}
   </ul>
 ))
 
-const CategoryCard = memo(({ icon, name, count, description, items, preview, hasMore }) => (
+const CategoryCard = memo(({ icon, name, countLabel, description, items, preview, hasMore, moreLabel }) => (
   <div className="svc-card">
     <div className="svc-card__head">
       <span className="svc-card__icon">{icon}</span>
       <div className="svc-card__titles">
         <h3 className="svc-card__name">{name}</h3>
-        <span className="svc-card__count">{count} services</span>
+        <span className="svc-card__count">{countLabel}</span>
       </div>
     </div>
     <p className="svc-card__desc">{description}</p>
@@ -115,7 +115,7 @@ const CategoryCard = memo(({ icon, name, count, description, items, preview, has
         </div>
       </>
     ) : (
-      <PreviewPills preview={preview} hasMore={hasMore} />
+      <PreviewPills preview={preview} hasMore={hasMore} moreLabel={moreLabel} />
     )}
   </div>
 ))

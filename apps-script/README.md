@@ -127,7 +127,17 @@ Changes apply within ~10 minutes (cache TTL).
   service inside the cancelled booking (the "Неотменените предстоящи часове"
   list), the event is shortened to what they kept.
 - **Errors are retried** on the next 3 runs. If it still fails, the thread gets
-  `studio24-failed` and you get an email — fix that booking by hand.
+  `studio24-failed` and you get an email — fix that booking by hand. While an
+  email is being retried, the ones after it wait, so a cancellation is never
+  applied before the booking it cancels. A run that stopped half-way (event
+  created, not yet marked) is finished by the retry, never duplicated.
+- **Double bookings are flagged.** Studio24 can't see website bookings or
+  events you add yourself. A Studio24 booking that lands on such a time is
+  still added (Studio24 confirmed it to the client), but it turns **red** in
+  the calendar, its description names the other booking, the email gets
+  `studio24-overlap` + `needs-check`, and you're emailed — call one of the two
+  clients. Overlaps between two Studio24 bookings aren't reported: Studio24
+  never sells a time twice, so those are only our length estimate.
 - **Unreadable service lines still block the slot** for the default 60 min,
   with ⚠️ in the title, and you get an email.
 - **Unknown Studio24 emails** (anything that isn't a new booking or a
@@ -156,6 +166,7 @@ conversation can carry several.
 | `studio24-cancelled` | Cancellation → event deleted | — |
 | `studio24-trimmed` | Part of a booking cancelled → event shortened to what's kept | — |
 | `studio24-not-found` | Cancellation matched no calendar event (+ `needs-check`) | Make sure the slot is free in the calendar |
+| `studio24-overlap` | Booked on a time already taken by a website booking or your own event — a double booking (+ `needs-check`, event red, you're emailed) | Call one of the clients and move them |
 | `studio24-default-time` | A service isn't in the Services tab, so the length is a guess (+ `needs-check`) | Fix the event's length; add the service to the Services tab |
 | `studio24-unrecognized` | Neither a new booking nor a cancellation → nothing changed (+ `needs-check` if it's about a booking) | If it moved a booking, fix the calendar by hand |
 | `studio24-failed` | Kept failing → NOT synced (+ `needs-check`, you're emailed) | Update the calendar by hand |
@@ -169,6 +180,19 @@ The names are in `CONFIG.labels` (`Config.gs`). To rename one, rename it in
 Gmail and in `CONFIG.labels` together — except `studio24-synced` and
 `declines-synced`, which the sync searches by: renaming those makes it re-read
 older emails once.
+
+## How website bookings behave
+
+- **A booking is made exactly when the site says so.** The site shows "booked"
+  only when the backend answers with the calendar event it created (and the
+  invite went out). Anything else — no connection, slot taken, the spam trap —
+  shows an error with the phone number.
+- **The spam trap** (a hidden field only bots fill) books nothing. Each hit is
+  a `website-booking … honeypot — NOT booked` row in SyncLog with the name and
+  phone, in case a real client's browser autofilled it.
+- **A booking whose markers didn't save** (a rare Calendar hiccup) still
+  stands; you're emailed. If the client presses Confirm again the markers are
+  restored; until then, if they decline the invite, delete the event by hand.
 
 ## How declined invites behave
 
@@ -186,10 +210,13 @@ older emails once.
 ## Testing
 
 **In Node (no Google account needed):** `npx vitest run
-src/__tests__/appsScript.test.js src/__tests__/bookingSync.test.js` runs the
+src/__tests__/appsScript.test.js src/__tests__/bookingSync.test.js
+src/__tests__/bookingIntegrity.test.js` runs the
 exact bundle against in-memory fakes of Calendar, Gmail, Sheets, etc. —
 availability (incl. DST changes), booking rules, the Studio24 sync end to end,
-and `runParserTests()`. `bookingSync.test.js` drives cancellations, declined
+and `runParserTests()`. `bookingIntegrity.test.js` covers the in-between
+states: half-made writes, retries that must keep the send order, double
+bookings and the spam trap. `bookingSync.test.js` drives cancellations, declined
 invites and moved bookings purely through email text: it builds what Studio24
 and Google Calendar would send (`bookingEmails.js`), drops it into the fake
 inbox and checks the calendar — no email is ever sent. Run both before every

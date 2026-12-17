@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { translations, fill } from '../../translations'
 
 const StarRow = ({ rating }) => (
   <div className="review-card__stars">
@@ -9,9 +10,12 @@ const StarRow = ({ rating }) => (
   </div>
 )
 
-const formatDate = (dateStr) => {
+const formatDate = (dateStr, lang) => {
   const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+  // Bulgarian has no short month names ('short' gives "10.2026 г."), so spell it out.
+  return lang === 'bg'
+    ? d.toLocaleDateString('bg-BG', { month: 'long', year: 'numeric' })
+    : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 }
 
 const CHAR_LIMIT_MOBILE = 120
@@ -71,24 +75,24 @@ export const ReviewsCarousel = ({ reviews, lang, googleUrl }) => {
             <span className="review-card__avatar">{review.name.charAt(0)}</span>
             <div className="review-card__meta">
               <span className="review-card__name">{review.name}</span>
-              <span className="review-card__date">{formatDate(review.date)}</span>
+              <span className="review-card__date">{formatDate(review.date, lang)}</span>
             </div>
           </a>
         </div>
       </div>
       <div className="reviews-carousel__nav">
-        <button onClick={prev} className="reviews-carousel__btn" aria-label="Previous review">&#8249;</button>
+        <button onClick={prev} className="reviews-carousel__btn" aria-label={translations.reviews.prev[lang]}>&#8249;</button>
         <div className="reviews-carousel__dots">
           {top10.map((_, i) => (
             <button
               key={i}
               className={`reviews-carousel__dot ${i === activeIndex ? 'reviews-carousel__dot--active' : ''}`}
               onClick={() => setActiveIndex(i)}
-              aria-label={`Go to review ${i + 1}`}
+              aria-label={fill(translations.reviews.goTo[lang], { n: i + 1 })}
             />
           ))}
         </div>
-        <button onClick={next} className="reviews-carousel__btn" aria-label="Next review">&#8250;</button>
+        <button onClick={next} className="reviews-carousel__btn" aria-label={translations.reviews.next[lang]}>&#8250;</button>
       </div>
     </div>
   )

@@ -166,7 +166,8 @@ export function loadBackend({
   // ---------- CalendarApp ----------
   const events = []
   let eventSeq = 0
-  const failures = { createEvent: 0 }
+  // Each counter makes that many calls throw, like a Calendar quota error.
+  const failures = { createEvent: 0, setTag: 0 }
   function makeEvent(title, start, end, opts = {}) {
     const ev = {
       id: 'ev' + ++eventSeq,
@@ -177,6 +178,7 @@ export function loadBackend({
       description: opts.description || '',
       location: opts.location || '',
       sendInvites: Boolean(opts.sendInvites),
+      color: '', // '' = the calendar's own color
       allDay: false,
       guests: opts.guests
         ? String(opts.guests)
@@ -192,7 +194,16 @@ export function loadBackend({
       getEndTime: () => new FakeDate(ev.end),
       setTime: (s, e) => ((ev.start = s.getTime()), (ev.end = e.getTime()), ev.api),
       getTag: (key) => (key in ev.tags ? ev.tags[key] : null),
-      setTag: (key, value) => ((ev.tags[key] = String(value)), ev.api),
+      setTag: (key, value) => {
+        if (failures.setTag > 0) {
+          failures.setTag--
+          throw new Error('Service invoked too many times: calendar')
+        }
+        ev.tags[key] = String(value)
+        return ev.api
+      },
+      getColor: () => ev.color,
+      setColor: (c) => ((ev.color = String(c)), ev.api),
       getDescription: () => ev.description,
       setDescription: (d) => ((ev.description = d), ev.api),
       isAllDayEvent: () => ev.allDay,
@@ -346,7 +357,20 @@ export function loadBackend({
     CalendarApp: {
       getDefaultCalendar: () => calendar,
       getCalendarById: () => calendar,
-      GuestStatus: { YES: 'YES', NO: 'NO', MAYBE: 'MAYBE', INVITED: 'INVITED', OWNER: 'OWNER' }
+      GuestStatus: { YES: 'YES', NO: 'NO', MAYBE: 'MAYBE', INVITED: 'INVITED', OWNER: 'OWNER' },
+      EventColor: {
+        PALE_BLUE: '1',
+        PALE_GREEN: '2',
+        MAUVE: '3',
+        PALE_RED: '4',
+        YELLOW: '5',
+        ORANGE: '6',
+        CYAN: '7',
+        GRAY: '8',
+        BLUE: '9',
+        GREEN: '10',
+        RED: '11'
+      }
     },
     GmailApp,
     UrlFetchApp,

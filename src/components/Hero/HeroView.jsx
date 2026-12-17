@@ -7,6 +7,7 @@ import { imageData, heroPreviews } from '../../data/imageImports'
 import { googleReviews } from '../../data/reviews'
 import { SITE } from '../../lib/constants'
 import { useLanguage } from '../../contexts/LanguageContext'
+import { translations } from '../../translations'
 import logoSrc from '../../assets/brand/trend-logo.png?w=1378&format=webp&quality=92'
 import logoSrcAvif from '../../assets/brand/trend-logo.png?w=1378&format=avif&quality=80'
 
@@ -82,6 +83,7 @@ export const HeroView = ({ tagline, bookBtn, isMobile, leftRef, rightRef, mobile
         rating={googleReviews.rating}
         totalCount={googleReviews.totalCount}
         profileUrl={SITE.mapsUrl}
+        label={translations.reviews.badge[lang]}
         compact
       />
     </div>

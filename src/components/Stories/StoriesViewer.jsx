@@ -6,7 +6,7 @@ const trackPhone = () => trackCallClick('stories_cta')
 const trackIG = () => trackInstagramClick('stories_cta')
 
 export const StoriesViewer = ({
-  images, currentIndex, progress, onClose, onNext, onPrev, onPause, onResume,
+  images, alts = [], labels = {}, currentIndex, progress, onClose, onNext, onPrev, onPause, onResume,
   instagramUrl, instagramHandle, phoneHref, callText
 }) => {
   const viewerRef = useRef(null)
@@ -33,7 +33,7 @@ export const StoriesViewer = ({
       className="stories-viewer"
       role="dialog"
       aria-modal="true"
-      aria-label="Image viewer"
+      aria-label={labels.viewer}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
     >
@@ -49,10 +49,10 @@ export const StoriesViewer = ({
           </div>
         ))}
       </div>
-      <button className="stories-viewer__close" onClick={onClose} aria-label="Close">&times;</button>
+      <button className="stories-viewer__close" onClick={onClose} aria-label={labels.close}>&times;</button>
       <img
         src={images[currentIndex]}
-        alt={`TREND salon work ${currentIndex + 1}`}
+        alt={alts[currentIndex] || ''}
         className="stories-viewer__image"
       />
       <div
@@ -67,7 +67,7 @@ export const StoriesViewer = ({
           onClick={onPrev}
           role="button"
           tabIndex={0}
-          aria-label="Previous image"
+          aria-label={labels.prevImage}
           onKeyDown={(e) => e.key === 'Enter' && onPrev()}
         />
         <div className="stories-viewer__tap-center" />
@@ -76,7 +76,7 @@ export const StoriesViewer = ({
           onClick={onNext}
           role="button"
           tabIndex={0}
-          aria-label="Next image"
+          aria-label={labels.nextImage}
           onKeyDown={(e) => e.key === 'Enter' && onNext()}
         />
       </div>

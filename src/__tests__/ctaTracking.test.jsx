@@ -85,7 +85,7 @@ describe('buttons fire their CTA event', () => {
   })
 
   it('footer Instagram and Call icons', () => {
-    render(<FooterView tagline="" copyright="" year={2026} />)
+    render(<FooterView tagline="" copyright="" year={2026} labels={{ instagram: 'Follow on Instagram', call: 'Call' }} />)
     screen.getByRole('link', { name: /Instagram/ }).click()
     screen.getByRole('link', { name: /Call/ }).click()
     expect(trackEvent).toHaveBeenCalledWith('instagram_follow_click', { location: 'footer', language: 'bg' })

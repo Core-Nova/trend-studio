@@ -1,6 +1,6 @@
 import { memo } from 'react'
 
-export const RatingBadge = memo(({ rating, totalCount, profileUrl, compact = false }) => (
+export const RatingBadge = memo(({ rating, totalCount, profileUrl, label, compact = false }) => (
   <a
     href={profileUrl}
     target="_blank"
@@ -18,7 +18,7 @@ export const RatingBadge = memo(({ rating, totalCount, profileUrl, compact = fal
     <span className="rating-badge__divider">|</span>
     <span className="rating-badge__count">{totalCount}</span>
     <span className="rating-badge__google">
-      <span className="rating-badge__g">G</span> Reviews
+      <span className="rating-badge__g">G</span> {label}
     </span>
   </a>
 ))

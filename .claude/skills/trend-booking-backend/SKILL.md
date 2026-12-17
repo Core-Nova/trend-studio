@@ -33,6 +33,7 @@ redirect that `fetch` follows. `src/__tests__/bookingApi.test.js` locks this in.
 |---|---|
 | Apps Script source (copy-pasted into script.google.com) | `apps-script/*.gs` + `appsscript.json` |
 | Single-paste bundler (`node apps-script/bundle.mjs \| clip`) | `apps-script/bundle.mjs` |
+| Half-made writes, retry order, double bookings, honeypot | `src/__tests__/bookingIntegrity.test.js` |
 | Node test harness — runs the bundle against fakes of Calendar/Gmail/Sheets/Properties/Cache/Lock with a virtual clock | `src/__tests__/appsScriptHarness.js` + `appsScript.test.js` |
 | Cancel / decline / move-by-email suite + the email-text builders it feeds the fake Gmail | `src/__tests__/bookingSync.test.js` + `bookingEmails.js` |
 | Deployment / testing / maintenance guide | `apps-script/README.md` |
@@ -83,6 +84,14 @@ guest (`sendInvites: true`), description with Maps link + phone 0888 599 590,
 tags `source=website` + `phone=<digits>`.
 
 Booking rules (`BookAppointment.gs`):
+- **Booked = an `eventId` came back.** `useBookingFlow` goes to "done" only on
+  `ok && eventId`; the honeypot's fake `{ ok:true }` has none, so a real client
+  whose browser autofilled the hidden field sees an error, and every honeypot
+  hit is a SyncLog row (name + phone)
+- Tags are written after `createEvent` (the API can't set them up front). If
+  that fails the booking still stands (`ok` + eventId, owner emailed); a retry
+  recognizes the untagged event by its guest (`isClientsBooking_`) and
+  restores the tags
 - **Idempotent** — an existing `source=website` event with the same phone at
   the exact start is returned as `{ ok:true, eventId }`, so a retry after a
   browser timeout never answers "slot taken" with the client's own booking
@@ -134,6 +143,21 @@ unrecognized booking email, failed. Labels are per THREAD, so they
 accumulate across same-subject mail. Only `studio24-synced` and
 `declines-synced` are read back (search exclusions) — never rename those
 without migrating. The owner-facing table is in `apps-script/README.md`.
+
+A message that throws **holds back every later message** of the run
+(`processS24Message_` returns false → the loop stops) until it succeeds or is
+given up on, so a retry can't reorder mail either. A run that died between
+`createEvent` and `setTag` leaves an untagged event with the exact title; the
+retry finishes that event instead of creating a copy.
+
+**Double bookings**: after creating/updating, `doubleBookings_` looks for
+other timed events over the same time that are NOT `source=studio24` (Studio24
+never sells a time twice — overlaps between its bookings are our length
+estimate) and not a website booking whose client declined. Any hit →
+`flagDoubleBooking_`: event color RED (no guests, so owner-only), a
+`⚠️ ДВОЙНА РЕЗЕРВАЦИЯ / DOUBLE BOOKING` description line, SyncLog
+`DOUBLE BOOKING with …`, labels `studio24-overlap` + `needs-check`, owner
+emailed. Title untouched — the duplicate check compares titles.
 
 Messages are applied **in the order they were sent** (sorted by date), never
 in search order: Gmail lists threads newest-first and a re-booking joins the

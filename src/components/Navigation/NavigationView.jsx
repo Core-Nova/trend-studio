@@ -4,21 +4,23 @@ import { trackCallClick, trackInstagramClick } from '../../lib/ctaTracking'
 import { SITE } from '../../lib/constants'
 import { PATHS, samePath } from '../../lib/routes'
 import { BookingLink } from '../atoms/BookingLink'
+import { translations } from '../../translations'
 import logoSrc from '../../assets/brand/trend-logo.png?w=320&format=webp'
 import logoSrcAvif from '../../assets/brand/trend-logo.png?w=320&format=avif'
 
 const trackPhone = location => () => trackCallClick(location)
 const trackIG = location => () => trackInstagramClick(location)
 const trackLang = code => () => trackEvent('language_switch', { language: code })
+const a11y = (key, lang) => translations.a11y[key][lang]
 
 export const NavigationView = ({
   lang, changeLanguage, isMobile, scrolled, menuOpen,
   toggleMenu, closeMenu, navItems, bookBtnText, callText, phoneHref, currentPath
 }) => (
   <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-    <a href="#main-content" className="skip-link">Skip to content</a>
+    <a href="#main-content" className="skip-link">{a11y('skip', lang)}</a>
     <div className="nav-container">
-      <Link to={PATHS.home} className="logo" aria-label="TREND Hair Boutique Studio — home">
+      <Link to={PATHS.home} className="logo" aria-label={a11y('home', lang)}>
         <picture>
           <source type="image/avif" srcSet={logoSrcAvif} />
           <img src={logoSrc} alt="" className="logo__img" />
@@ -26,7 +28,7 @@ export const NavigationView = ({
       </Link>
       <button
         className={`mobile-menu-btn ${menuOpen ? 'active' : ''}`}
-        aria-label="Toggle menu"
+        aria-label={a11y('menu', lang)}
         aria-expanded={menuOpen}
         onClick={toggleMenu}
       >
@@ -68,7 +70,7 @@ export const NavigationView = ({
         ))}
         {menuOpen && isMobile && (
           <li className="nav-links__lang-mobile">
-            <div className="lang-toggle" role="group" aria-label="Language">
+            <div className="lang-toggle" role="group" aria-label={a11y('language', lang)}>
               <button
                 className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
                 onClick={() => { trackLang('en')(); changeLanguage('en') }}
@@ -97,7 +99,7 @@ export const NavigationView = ({
           target="_blank"
           rel="noopener noreferrer"
           className="nav-instagram"
-          aria-label="Follow @trendbytedi on Instagram"
+          aria-label={a11y('instagram', lang)}
           title="@trendbytedi"
           onClick={trackIG('navbar')}
         >
@@ -105,7 +107,7 @@ export const NavigationView = ({
             <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
           </svg>
         </a>
-        <div className="lang-toggle lang-toggle--desktop" role="group" aria-label="Language">
+        <div className="lang-toggle lang-toggle--desktop" role="group" aria-label={a11y('language', lang)}>
           <button
             className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
             onClick={() => { trackLang('en')(); changeLanguage('en') }}

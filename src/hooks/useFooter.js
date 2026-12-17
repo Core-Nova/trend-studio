@@ -9,6 +9,11 @@ export const useFooter = () => {
   return {
     tagline: t(translations.footer.subtitle),
     copyright: t(translations.footer.copyright),
-    year: CURRENT_YEAR
+    year: CURRENT_YEAR,
+    labels: {
+      instagram: t(translations.a11y.instagram),
+      call: t(translations.a11y.call),
+      map: t(translations.a11y.map)
+    }
   }
 }

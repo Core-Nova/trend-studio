@@ -42,6 +42,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import { translations } from '../src/translations/index.js'
 import { DEFAULT_LANG, LANGS, localePath } from '../src/lib/routes.js'
 import { photoPath } from '../src/lib/photos.js'
+import { formatServiceDuration } from '../src/lib/duration.js'
 import { photoMarkup, photosFor, writePublicPhotos } from './photos.mjs'
 import { SITE } from '../src/lib/constants.js'
 import { buildLlmsTxt, pageSchemas, schemaTags } from './structured-data.mjs'
@@ -136,7 +137,9 @@ const servicesBody = (tr) => {
         out.push('<ul>')
         for (const opt of item.options) {
           const o = [escText(tr(opt.name))]
-          if (opt.duration) o.push(escText(tr(opt.duration)))
+          // Same formatting as the React page (useServices): the data's option
+          // duration is an English-only string.
+          if (opt.minutes) o.push(escText(formatServiceDuration(opt.minutes, tr({ en: 'en', bg: 'bg' }))))
           if (opt.eur != null) o.push(escText(`${opt.eur.toFixed(2)} € / ${opt.bgn.toFixed(2)} лв.`))
           out.push(`<li>${o.join(' &middot; ')}</li>`)
         }

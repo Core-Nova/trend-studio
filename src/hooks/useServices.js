@@ -1,5 +1,6 @@
 import { useLanguage } from '../contexts/LanguageContext'
-import { translations } from '../translations'
+import { translations, fill } from '../translations'
+import { formatServiceDuration } from '../lib/duration'
 import { SITE } from '../lib/constants'
 import servicesData from '../data/services.json'
 
@@ -7,14 +8,17 @@ const SERVICE_ICONS = ['\u2702', '\u2726', '\u2727']
 const PREVIEW_LIMIT = 4
 
 export const useServices = ({ withPricing = false } = {}) => {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
 
   const categories = servicesData.services.categories.map((category, i) => {
     const base = {
       id: category.id,
       icon: SERVICE_ICONS[i] || '\u2726',
       name: t(category.name),
-      count: category.items.length,
+      countLabel: category.items.length === 1
+        ? t(translations.services.countOne)
+        : fill(t(translations.services.count), { n: category.items.length }),
+      moreLabel: t(translations.services.more),
       description: t(translations.services.descriptions[i]),
       preview: category.items.slice(0, PREVIEW_LIMIT).map(item => t(item.name)),
       hasMore: category.items.length > PREVIEW_LIMIT
@@ -31,7 +35,9 @@ export const useServices = ({ withPricing = false } = {}) => {
         note: item.price_note ? t(item.price_note) : null,
         options: item.options ? item.options.map(opt => ({
           name: t(opt.name),
-          duration: opt.duration,
+          // Options carry only an English duration string; format their
+          // minutes in the page language instead.
+          duration: formatServiceDuration(opt.minutes, lang),
           eur: opt.eur
         })) : null
       }))

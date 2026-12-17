@@ -63,14 +63,7 @@ export function selectionsToServices(selections) {
   }))
 }
 
-/** '1 h 30 min' / '1 ч 30 мин' from minutes and localized unit labels. */
-export function formatMinutes(minutes, hourLabel, minLabel) {
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  if (h && m) return `${h} ${hourLabel} ${m} ${minLabel}`
-  if (h) return `${h} ${hourLabel}`
-  return `${m} ${minLabel}`
-}
+export { formatMinutes } from './duration'
 
 /**
  * Parses the availability API's 'yyyy-mm-dd' as a LOCAL date (new Date(str)

@@ -2,9 +2,10 @@ import { useState, useMemo } from 'react'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { translations } from '../../translations'
 import { getBookableCategories, formatMinutes } from '../../lib/bookingUtils'
+import { formatServiceDuration } from '../../lib/duration'
 
 const OptionRow = ({ item, option, selected, onSelect }) => {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   return (
     <button
       type="button"
@@ -15,7 +16,7 @@ const OptionRow = ({ item, option, selected, onSelect }) => {
       <span className="bk-check" aria-hidden="true" />
       <span className="bk-option__name">{t(option.name)}</span>
       <span className="bk-option__meta">
-        <span className="bk-option__duration">{option.duration}</span>
+        <span className="bk-option__duration">{formatServiceDuration(option.minutes, lang)}</span>
         <span className="bk-option__price">{option.priceEur.toFixed(2)} EUR</span>
       </span>
     </button>
@@ -23,7 +24,7 @@ const OptionRow = ({ item, option, selected, onSelect }) => {
 }
 
 const ItemRow = ({ item, selection, toggleItem, selectOption }) => {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const b = translations.booking
   const hasOptions = Boolean(item.options)
   const selected = Boolean(selection)
@@ -43,7 +44,7 @@ const ItemRow = ({ item, selection, toggleItem, selectOption }) => {
         <span className="bk-item__info">
           <span className="bk-item__name">{t(item.name)}</span>
           <span className="bk-item__duration">
-            {selection && selection.option ? selection.option.duration : t(item.duration)}
+            {selection && selection.option ? formatServiceDuration(selection.option.minutes, lang) : t(item.duration)}
           </span>
         </span>
         <span className="bk-item__trailing">

@@ -15,7 +15,7 @@ const trackStudio24 = () => trackBookClick('contact_studio24_link')
 export const ContactView = ({
   sectionTag, title, addressLabel, addressLines, phoneLabel, phone, phoneHref,
   viberUrl, viberText, emailLabel, email, emailHref, hoursLabel, hoursLines,
-  bookOnlineBtn, studio24Text, studio24Url, mapLink, mapEmbedUrl, mapSearchUrl, as
+  bookOnlineBtn, studio24Text, studio24Url, mapLink, mapTitle, mapEmbedUrl, mapSearchUrl, as
 }) => {
   const { ref, revealed } = useScrollReveal()
   return (
@@ -85,7 +85,7 @@ export const ContactView = ({
             allowFullScreen=""
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            title="TREND Boutique Studio Location"
+            title={mapTitle}
           ></iframe>
           <a
             href={mapSearchUrl}

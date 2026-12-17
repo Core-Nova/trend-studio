@@ -22,12 +22,30 @@
  *
  * The length booked is never shorter than the services sent add up to, so a
  * stale or tampered `durationMin` can't under-book the stylist.
+ *
+ * A booking is made exactly when the answer carries an `eventId`: the event
+ * exists and the invite went out. The site shows "booked" only then. The
+ * honeypot's fake success has no eventId, so a real client whose browser
+ * autofilled the hidden field sees an error rather than a booking that
+ * doesn't exist (and SyncLog keeps their name and phone).
  */
 
 const BOOKING_LIMITS_ = { name: 80, email: 200, phone: 30, services: 12, serviceName: 160 }
 
 function bookAppointment(body) {
-  if (body.website) return { ok: true } // honeypot filled by a bot: fake success, do nothing
+  if (body.website) {
+    // Honeypot filled: a bot gets a fake success (no eventId) and nothing is booked.
+    logSync_(
+      'website-booking',
+      cleanText_(body.name, BOOKING_LIMITS_.name) +
+        ' / ' +
+        cleanText_(body.phone, BOOKING_LIMITS_.phone) +
+        ' @ ' +
+        cleanText_(body.start, 40),
+      'honeypot — NOT booked (a bot, or a browser that autofilled the hidden field)'
+    )
+    return { ok: true }
+  }
 
   const name = cleanText_(body.name, BOOKING_LIMITS_.name)
   const email = String(body.email || '').trim()
@@ -94,14 +112,11 @@ function bookAppointment(body) {
       else conflicts.push(ev)
     })
     const own = conflicts.filter(function (ev) {
-      return (
-        ev.getTag('source') === 'website' &&
-        ev.getTag('phone') === phoneDigits &&
-        ev.getStartTime().getTime() === start.getTime()
-      )
+      return ev.getStartTime().getTime() === start.getTime() && isClientsBooking_(ev, phoneDigits, email)
     })
     if (own.length) {
-      logSync_('website-booking', name + ' @ ' + body.start, 'retry — already booked')
+      const repaired = own[0].getTag('source') === null && tagWebsiteBooking_(own[0], phoneDigits, email)
+      logSync_('website-booking', name + ' @ ' + body.start, 'retry — already booked' + (repaired ? ' (tags restored)' : ''))
       return { ok: true, eventId: own[0].getId(), start: body.start, durationMin: duration }
     }
 
@@ -118,15 +133,63 @@ function bookAppointment(body) {
       description: buildBookingDescription_(name, email, phone, services),
       location: CONFIG.address,
     })
-    event.setTag('source', 'website')
-    event.setTag('phone', phoneDigits)
-    event.setTag('email', email.toLowerCase()) // which guest is the client — see clientDeclined_
     limiter.record()
-    logSync_('website-booking', name + ' @ ' + body.start, 'created ' + duration + 'min')
+    // The event exists and the invite is sent: the booking is made, whatever
+    // happens next. Tags only help the sync find it later, so failing to
+    // write them must not turn into an error the client would retry into
+    // "slot taken" (a retry recognizes the booking by its guest instead).
+    const tagged = tagWebsiteBooking_(event, phoneDigits, email)
+    logSync_(
+      'website-booking',
+      name + ' @ ' + body.start,
+      'created ' + duration + 'min' + (tagged ? '' : ' — tags NOT saved')
+    )
+    if (!tagged) {
+      notifyOwner_('Website booking saved without its markers', [
+        'A website booking was made and the client invited, but the markers the sync uses',
+        '(source/phone/email tags) could not be saved. The booking stands. Until a retry by',
+        'the client restores them, a decline of the invite will NOT free the time by itself —',
+        'if the client declines, delete the event by hand.',
+        '',
+        'Booking: ' + event.getTitle() + ' @ ' + body.start,
+      ])
+    }
     return { ok: true, eventId: event.getId(), start: body.start, durationMin: duration }
   } finally {
     lock.releaseLock()
   }
+}
+
+/**
+ * Marks a website booking for the syncs: `source` (only website bookings are
+ * ever deleted on a decline), `phone` (retry check) and `email` (which guest
+ * is the client — see clientDeclined_). → whether all three were saved.
+ */
+function tagWebsiteBooking_(event, phoneDigits, email) {
+  try {
+    event.setTag('source', 'website')
+    event.setTag('phone', phoneDigits)
+    event.setTag('email', email.toLowerCase())
+    return true
+  } catch (err) {
+    console.error('tagWebsiteBooking_: ' + err)
+    return false
+  }
+}
+
+/**
+ * The client's own booking at this start: a website booking for this phone,
+ * or — when its tags never got written — an untagged event with the client
+ * as guest.
+ */
+function isClientsBooking_(ev, phoneDigits, email) {
+  const source = ev.getTag('source')
+  if (source === 'website') return ev.getTag('phone') === phoneDigits
+  if (source !== null) return false
+  const client = email.toLowerCase()
+  return ev.getGuestList().some(function (g) {
+    return String(g.getEmail()).toLowerCase() === client
+  })
 }
 
 /**

@@ -141,14 +141,19 @@ export const useBookingFlow = () => {
       website: form.website, // honeypot — real users leave it empty
     })
 
-    if (res.ok) {
+    // Booked = the backend returned the calendar event it made. `ok` without
+    // an eventId is the honeypot's fake success: nothing was booked, so a
+    // real client whose browser autofilled the hidden field must not be told
+    // otherwise.
+    if (res.ok && res.eventId) {
       setSubmitState('idle')
       goToStep('done')
       trackEvent('generate_lead', { method: 'booking_form', location: 'booking_page', language: lang })
     } else {
+      const reason = (!res.ok && res.error) || 'server_error'
       setSubmitState('error')
-      setSubmitError(res.error || 'server_error')
-      trackEvent('booking_error', { reason: res.error || 'server_error' })
+      setSubmitError(reason)
+      trackEvent('booking_error', { reason })
     }
   }, [submitState, form, slot, totals.minutes, selectionList, lang, goToStep])
 
